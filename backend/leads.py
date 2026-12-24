@@ -1,0 +1,90 @@
+import os
+from dotenv import load_dotenv
+import psycopg
+from pydantic import BaseModel, Field
+from psycopg.rows import dict_row
+from fastapi import FastAPI, HTTPException, Response
+
+
+load_dotenv()
+app = FastAPI(title='Leads tracker')
+
+ALLOWED_STATUS = ['new', 'contacted', 'interested', 'client', 'lost']
+
+class LeadInput(BaseModel):
+    business_name: str = Field(min_length=1, max_length=160)
+    status: str = 'new'
+    notes: str = ''
+
+def connection():
+    return psycopg.connect(os.environ['SUPABASE_DB_URL'])
+
+#create
+@app.post('/leads', status_code=201)
+def add_lead(lead: LeadInput):
+    if lead.status not in ALLOWED_STATUS:
+        raise HTTPException(422, 'choose the right status')
+    with connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                'insert into leads(business_name, status, notes) values (%s, %s, %s) returning *',
+                (lead.business_name.strip(), lead.status, lead.notes)
+            )
+            return cur.fetchone()
+
+#list the leads
+@app.get('/leads')
+def list_leads():
+    with connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('select * from leads order by id')
+            return cur.fetchall()
+
+#list ONE lead by ID
+@app.get('/leads/{lead_id}')
+def give_lead(lead_id: int):
+    with connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('select * from leads where id = %s', (lead_id,))
+            row = cur.fetchone()
+            if row is None:
+                raise HTTPException(404, 'This business does not exist')
+            return row
+
+#update lead
+@app.put('/leads/{lead_id}')
+def update_lead(lead_id: int, lead: LeadInput):
+    if lead.status not in ALLOWED_STATUS:
+        raise HTTPException(422, 'Choose the right status')
+    with connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('update leads set business_name = %s, status= %s, notes = %s where id = %s returning *',
+                        (lead.business_name.strip(), lead.status, lead.notes, lead_id))
+            row = cur.fetchone()
+            if row is None:
+                raise HTTPException(404, 'This business does not exist')
+            return row
+
+#delete a lead
+@app.delete('/leads/{lead_id}')
+def delete_lead(lead_id: int):
+    with connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute('delete from leads where id = %s', (lead_id,))
+            if cur.rowcount == 0:
+                raise HTTPException(404, 'This business does not exist')
+            return Response(status_code=204)
+            
+
+
+    A
+
+                        
+
+
+
+
+
+
+        
+
