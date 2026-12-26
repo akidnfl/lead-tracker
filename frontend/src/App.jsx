@@ -15,6 +15,8 @@ function LeadCard({ lead, onDelete, onChangeStatus }){
   const [editing, setEditing] = useState(false);
   return <article>
     <h2>{lead.business_name}</h2>
+    <p>{lead.contact}</p>
+    <p>{lead.address}</p>
     <select value={lead.status} onChange={e => onChangeStatus(lead, e.target.value)}>
       <option value='new'>new</option>
       <option value='contacted'>contacted</option>
@@ -32,16 +34,20 @@ function LeadCard({ lead, onDelete, onChangeStatus }){
 
 function Editor({ onCreate }) {
   const [title, setTitle] = useState('');
+  const [contact, setContact] = useState('');
+  const [address, setAddress] = useState('');
 
   async function submit(event) {
     event.preventDefault();
-    const saved = await onCreate(title.trim());
-    if (saved) setTitle('');
+    const saved = await onCreate(title.trim(), contact, address);
+    if (saved) {setTitle(''); setContact(''); setAddress('')}
   }
 
-  return (
+   return (
     <form onSubmit={submit}>
-      <input value={title} onChange={e => setTitle(e.target.value)} />
+      <input placeholder='Business name' value={title} onChange={e => setTitle(e.target.value)} />
+      <input placeholder='contact' value={contact} onChange={e => setContact(e.target.value)} />
+      <input placeholder='address' value={address} onChange={e => setAddress(e.target.value)} />
       <button disabled={!title.trim()}>Add</button>
     </form>
   );
@@ -58,17 +64,17 @@ async function handleDelete(lead) {
   if (deleted) setLeads(leads.filter(l => l.id !== lead.id));
 }
 
-async function addLead(title) {
+async function addLead(title, contact, address) {
   const newLead = await api('', {
     method: 'POST',
-    body: JSON.stringify({ business_name: title, status: 'new', notes:''}),
+    body: JSON.stringify({ business_name: title, status: 'new', notes:'', contact: contact , address: address}),
   });
   setLeads([...leads, newLead]);
   return true;
 }
 
 async function changeStatus(lead, status) {
-  const updated = await api('/' + lead.id, { method: 'PUT', body: JSON.stringify({ business_name: lead.business_name, status: status, notes: lead.notes}) });
+  const updated = await api('/' + lead.id, { method: 'PUT', body: JSON.stringify({ business_name: lead.business_name, status: status, notes: lead.notes, contact: lead.contact, address: lead.address}) });
   setLeads(leads.map(l => l.id === updated.id ? updated : l));
 }
   

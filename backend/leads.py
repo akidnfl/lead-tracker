@@ -15,6 +15,8 @@ class LeadInput(BaseModel):
     business_name: str = Field(min_length=1, max_length=160)
     status: str = 'new'
     notes: str = ''
+    contact: str = ''
+    address: str = ''
 
 def connection():
     return psycopg.connect(os.environ['SUPABASE_DB_URL'])
@@ -27,8 +29,8 @@ def add_lead(lead: LeadInput):
     with connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
-                'insert into leads(business_name, status, notes) values (%s, %s, %s) returning *',
-                (lead.business_name.strip(), lead.status, lead.notes)
+                'insert into leads(business_name, status, notes, contact, address) values (%s, %s, %s, %s, %s) returning *',
+                (lead.business_name.strip(), lead.status, lead.notes, lead.contact, lead.address)
             )
             return cur.fetchone()
 
@@ -58,8 +60,8 @@ def update_lead(lead_id: int, lead: LeadInput):
         raise HTTPException(422, 'Choose the right status')
     with connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute('update leads set business_name = %s, status= %s, notes = %s where id = %s returning *',
-                        (lead.business_name.strip(), lead.status, lead.notes, lead_id))
+            cur.execute('update leads set business_name = %s, status= %s, notes = %s, contact= %s, address= %s where id = %s returning *',
+                        (lead.business_name.strip(), lead.status, lead.notes, lead.contact, lead.address, lead_id))
             row = cur.fetchone()
             if row is None:
                 raise HTTPException(404, 'This business does not exist')
@@ -74,10 +76,6 @@ def delete_lead(lead_id: int):
             if cur.rowcount == 0:
                 raise HTTPException(404, 'This business does not exist')
             return Response(status_code=204)
-            
-
-
-    A
 
                         
 
