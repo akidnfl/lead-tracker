@@ -1,7 +1,8 @@
+const API_URL = import.meta.env.VITE_API_URL || '';
 export async function api(path = '', options = {}) {
     const headers = { ...options.headers};
     if (options.body) headers['Content-Type'] = 'application/json';
-    const response = await fetch(`/leads${path}`, { ...options, headers });
+    const response = await fetch(`${API_URL}/leads${path}`, { ...options, headers });
     if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
         const detail = payload.detail;

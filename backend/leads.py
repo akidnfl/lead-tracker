@@ -4,10 +4,17 @@ import psycopg
 from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.middleware.cors import CORSMiddleware
 
 
 load_dotenv()
 app = FastAPI(title='Leads tracker')
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv('FRONTEND_ORIGIN', 'http://localhost:5173').split(','),
+    allow_methods=['*'],
+    allow_headers=['*'],
+)
 
 ALLOWED_STATUS = ['new', 'contacted', 'interested', 'client', 'lost']
 
