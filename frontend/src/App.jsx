@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from './lib/api'
 import { deleteLead } from './lib/deleteLead';
+import { supabase } from './lib/supabase';
 
 function LeadHeader() {
   return <header><h1>Lead Tracker</h1><p>Track your leads</p></header>
@@ -53,11 +54,45 @@ function Editor({ onCreate }) {
   );
 }
 
+function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState('');
+
+  async function submit(e) {
+    e.preventDefault();
+    const { error } = await supabase.auth.signInWithPassword({ email, password});
+    if (error) setMessage(error.message);
+  }
+
+   return (
+    <main className='login'>
+      <header>
+        <h1>Welcome to Lead Tracker</h1>
+        <p>Log in to see your leads</p>
+      </header>
+      <form onSubmit={submit}>
+        <input type='email' value={email} onChange={e => setEmail(e.target.value)} placeholder='email' />
+        <input type='password' value={password} onChange={e => setPassword(e.target.value)} placeholder='password' />
+        <button>Log in</button>
+        <p>{message}</p>
+      </form>
+    </main>
+  );
+}
+
 export default function App() {
         const [leads, setLeads] = useState([]);
         const [loading, setLoading] = useState(true);
         const [error, setError] = useState('');
 
+        const [session, setSession] = useState(null);
+
+        useEffect(() => {
+          supabase.auth.onAuthStateChange((event, newSession) => setSession(newSession));  
+        }, []);
+
+      
 
 async function handleDelete(lead) {
   const deleted = await deleteLead(lead);
@@ -81,12 +116,17 @@ async function changeStatus(lead, status) {
 
 useEffect(() => {
   document.title = 'Lead Tracker';
+  if (!session) return;
+  setLoading(true);
+  setError('');
   api()
   .then(data => { setLeads(data); setLoading(false); })
   .catch(err => { setError(err.message); setLoading(false); })
-}, []);
+}, [session]);
 
-  return <main>
+if (!session) return <Login />;
+
+     return <main>
     <LeadHeader />
     <section className='stats'>
     <article>Total leads: {leads.length}</article>
@@ -100,6 +140,7 @@ useEffect(() => {
     {loading && <p>Loading...</p>}
     {error && <p>Error: {error}</p>}
     {!loading && !error && (leads.length ? <section className='posts'>{leads.map(l => <LeadCard key={l.id} lead={l} onDelete={handleDelete} onChangeStatus={changeStatus} />)}</section> : <p>No leads yet</p>)}
+    <button onClick={() => supabase.auth.signOut()}>Log out</button>
     <Footer />
     </main>;
 }

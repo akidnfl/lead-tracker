@@ -3,12 +3,23 @@ from dotenv import load_dotenv
 import psycopg
 from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Response, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
-
+from supabase import create_client
 
 load_dotenv()
-app = FastAPI(title='Leads tracker')
+
+auth_client = create_client(os.environ['SUPABASE_URL'], os.environ['SUPABASE_ANON_KEY'])
+
+def current_user(authorization: str | None = Header(default=None)):
+    if not authorization or not authorization.startswith('Bearer '):
+        raise HTTPException(401, 'Sign in to continue')
+    try:
+        auth_client.auth.get_user(authorization[7:])
+    except Exception:
+        raise HTTPException(401, 'Session expired. Please sign in again')
+
+app = FastAPI(title='Leads tracker', dependencies=[Depends(current_user)])
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv('FRONTEND_ORIGIN', 'http://localhost:5173').split(','),

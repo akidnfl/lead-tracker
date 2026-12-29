@@ -33,5 +33,14 @@ header p { margin-top: 0; color: #9fb0c8 ;}
   footer { text-align: center; color: #9fb0c8; }
   .posts button { background: #69dfeb; color: #09111f; }
   .posts .delete { background: #ff6b6b; color: #09111f; }
+.login {
+  max-width: 22rem;
+  margin: 6rem auto;
+  text-align: center;
+}
+
+.login form {
+  grid-template-columns: 1fr;
+}
 
 
